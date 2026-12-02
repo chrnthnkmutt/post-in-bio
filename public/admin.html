@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Admin</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans+Code:wght@400&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;700&display=swap">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div class="wrap narrow">
+  <header class="page">
+    <p class="kicker">./ADMIN</p>
+    <h1>Manage posts</h1>
+    <p class="lede"><a href="/">View public page</a></p>
+  </header>
+
+  <form id="login" class="card" hidden>
+    <p class="kicker">ACCESS</p>
+    <label for="pw">Password</label>
+    <input id="pw" type="password" autocomplete="current-password" required>
+    <div class="err" id="loginErr"></div>
+    <button>Log in</button>
+  </form>
+
+  <div id="app" hidden>
+    <form id="add" class="card">
+      <p class="kicker">FIG. 01 / ADD A POST</p>
+      <h2>Add a post</h2>
+      <label for="igUrl">Instagram post link</label>
+      <div class="fetch-row">
+        <input id="igUrl" type="url" placeholder="https://www.instagram.com/p/…">
+        <button type="button" id="igBtn">Fetch</button>
+      </div>
+      <label for="file">…or upload the post image</label>
+      <input id="file" type="file" accept="image/png,image/jpeg,image/webp,image/gif">
+      <img id="preview" class="preview" alt="">
+      <label for="imgUrl">…or image URL</label>
+      <input id="imgUrl" type="url" placeholder="https://…">
+      <label for="link">Link to open when clicked (blog URL)</label>
+      <input id="link" type="url" placeholder="https://myblog.com/post" required>
+      <label for="caption">Caption (optional)</label>
+      <input id="caption" type="text" maxlength="200">
+      <div class="err" id="addErr"></div>
+      <button id="addBtn">Add post</button>
+    </form>
+    <div class="card"><p class="kicker">FIG. 02 / SCHEDULE</p><h2>Your posts</h2><div id="list"></div></div>
+  </div>
+</div>
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => s.replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const api = (url, method = 'GET', data) => fetch(url, { method, headers: { 'Content-Type': 'application/json' },
+  body: data ? JSON.stringify(data) : undefined }).then(async (r) => { const j = await r.json(); if (!r.ok) throw new Error(j.error || 'Error'); return j; });
+let fileData = null;
+
+async function init() {
+  const { admin } = await api('/api/me');
+  $('login').hidden = admin; $('app').hidden = !admin;
+  if (admin) load();
+}
+async function load() {
+  const posts = await api('/api/posts');
+  $('list').innerHTML = posts.length ? `<table class="list"><thead><tr><th>No.</th><th></th><th>Post</th><th></th></tr></thead><tbody>${posts.map((p, i) => `
+    <tr class="row" data-id="${p.id}">
+      <td class="no">${String(i + 1).padStart(2, '0')}</td>
+      <td><img src="${esc(p.image)}" alt="" referrerpolicy="no-referrer"></td>
+      <td class="what"><div>${esc(p.caption || '(no caption)')}</div><a href="${esc(p.link)}" target="_blank" rel="noopener">${esc(p.link)}</a></td>
+      <td class="acts"><button class="ghost" data-act="edit">Edit link</button><button class="ghost" data-act="del">Delete</button></td>
+    </tr>`).join('')}</tbody></table>` : '<p class="muted">Nothing yet.</p>';
+}
+$('login').onsubmit = async (e) => {
+  e.preventDefault();
+  try { await api('/api/login', 'POST', { password: $('pw').value }); init(); } catch (err) { $('loginErr').textContent = err.message; }
+};
+$('file').onchange = () => {
+  const f = $('file').files[0]; if (!f) { fileData = null; $('preview').style.display = 'none'; return; }
+  if (f.size > 8e6) { $('addErr').textContent = 'Image must be under 8 MB'; $('file').value = ''; return; }
+  const r = new FileReader();
+  r.onload = () => { fileData = r.result; $('preview').src = fileData; $('preview').style.display = 'block'; };
+  r.readAsDataURL(f);
+};
+$('igBtn').onclick = async () => {
+  $('addErr').textContent = ''; $('igBtn').disabled = true; $('igBtn').textContent = 'Fetching…';
+  try {
+    const r = await api('/api/import', 'POST', { url: $('igUrl').value });
+    fileData = r.image; $('preview').src = r.image; $('preview').style.display = 'block';
+    $('file').value = ''; $('imgUrl').value = '';
+    if (r.caption && !$('caption').value) $('caption').value = r.caption;
+    $('link').focus();
+  } catch (err) { $('addErr').textContent = err.message; }
+  $('igBtn').disabled = false; $('igBtn').textContent = 'Fetch';
+};
+$('add').onsubmit = async (e) => {
+  e.preventDefault(); $('addErr').textContent = ''; $('addBtn').disabled = true;
+  try {
+    await api('/api/posts', 'POST', { image: fileData || $('imgUrl').value, link: $('link').value, caption: $('caption').value });
+    $('add').reset(); fileData = null; $('preview').style.display = 'none'; load();
+  } catch (err) { $('addErr').textContent = err.message; }
+  $('addBtn').disabled = false;
+};
+$('list').onclick = async (e) => {
+  const act = e.target.dataset.act; if (!act) return;
+  const id = e.target.closest('.row').dataset.id;
+  try {
+    if (act === 'del' && confirm('Delete this post?')) await api('/api/posts/' + id, 'DELETE');
+    if (act === 'edit') { const link = prompt('New link:'); if (link) await api('/api/posts/' + id, 'PATCH', { link }); }
+    load();
+  } catch (err) { alert(err.message); }
+};
+init();
+</script>
+</body>
+</html>

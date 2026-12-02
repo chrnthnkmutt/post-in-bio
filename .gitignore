@@ -1,0 +1,7 @@
+# Your own content: posts and uploaded images stay on your machine/server
+data/
+uploads/
+.env
+.DS_Store
+node_modules/
+.claude/

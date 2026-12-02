@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Latest posts</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans+Code:wght@400&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;700&display=swap">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div class="wrap">
+  <header class="page">
+    <p class="kicker">FIG. 01 / LATEST POSTS</p>
+    <h1>Latest posts</h1>
+    <p class="lede">Tap a post to read the full article.</p>
+  </header>
+  <main id="grid" class="grid"></main>
+  <p id="empty" class="empty" hidden>No posts yet. Add some in <a href="/admin">/admin</a>.</p>
+  <footer class="page"><span>./link-in-bio</span><span id="count"></span></footer>
+</div>
+<script>
+const esc = (s) => s.replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+fetch('/api/posts').then((r) => r.json()).then((posts) => {
+  document.getElementById('empty').hidden = posts.length > 0;
+  document.getElementById('count').textContent = posts.length + (posts.length === 1 ? ' POST' : ' POSTS');
+  document.getElementById('grid').innerHTML = posts.map((p, i) =>
+    `<a class="tile" href="${esc(p.link)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(p.caption || 'Open post')}">
+       <div class="plate"><img src="${esc(p.image)}" alt="${esc(p.caption || '')}" loading="lazy" referrerpolicy="no-referrer"></div>
+       <div class="fig"><b>FIG. ${String(i + 2).padStart(2, '0')}</b><span>${esc(p.caption || 'Untitled')}</span></div>
+     </a>`).join('');
+});
+</script>
+</body>
+</html>

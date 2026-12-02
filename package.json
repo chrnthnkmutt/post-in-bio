@@ -4,7 +4,7 @@
   "private": true,
   "description": "Link-in-bio page where each Instagram post image links to a blog URL",
   "scripts": {
-    "start": "node server.js"
+    "start": "node local.js"
   },
   "engines": {
     "node": ">=18"

@@ -1,5 +1,5 @@
-// Local server. Run: ADMIN_PASSWORD=secret node server.js
-// (On Vercel, public/ is served statically and api/[...path].js handles /api/*.)
+// Local server. Run: ADMIN_PASSWORD=secret node local.js
+// (Not used on Vercel: there, public/ is served statically and api/[...path].js handles /api/*.)
 const http = require('http');
 const handler = require('./lib/app');
 const PORT = process.env.PORT || 3000;

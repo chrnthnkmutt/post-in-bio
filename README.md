@@ -11,7 +11,7 @@ Styled with the "Blueprint" design guideline: blueprint-blue graph-paper backgro
 Needs Node 18+. Run `npm install` once (only needed for the Vercel Blob client, used when deployed).
 
 ```bash
-ADMIN_PASSWORD=yourpassword node server.js
+ADMIN_PASSWORD=yourpassword node local.js
 ```
 
 - Public page: http://localhost:3000
@@ -47,7 +47,7 @@ Notes: Vercel limits request bodies to about 4.5 MB, so the admin page shrinks l
 | File | What it does |
 |---|---|
 | `lib/app.js` | Request handler: API, signed-cookie admin login, import, storage (local files or Vercel Blob) |
-| `server.js` | Local server wrapping `lib/app.js` |
+| `local.js` | Local server wrapping `lib/app.js` |
 | `api/[...path].js` | Vercel entry for `/api/*` |
 | `vercel.json` | Clean URLs (`/admin`) and function timeout |
 | `public/index.html` | Public grid |

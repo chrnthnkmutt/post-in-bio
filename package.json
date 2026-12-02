@@ -1,0 +1,15 @@
+{
+  "name": "post-in-bio",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Link-in-bio page where each Instagram post image links to a blog URL",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "@vercel/blob": "^2.9.0"
+  }
+}

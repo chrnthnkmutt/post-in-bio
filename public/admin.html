@@ -15,7 +15,7 @@
   <header class="page">
     <p class="kicker">./ADMIN</p>
     <h1>Manage posts</h1>
-    <p class="lede"><a href="/">View public page</a></p>
+    <p class="lede"><a href="/">View public page</a> <span id="out" hidden> · <a href="#" id="logout">Log out</a></span></p>
   </header>
 
   <form id="login" class="card" hidden>
@@ -56,10 +56,25 @@ const esc = (s) => s.replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&g
 const api = (url, method = 'GET', data) => fetch(url, { method, headers: { 'Content-Type': 'application/json' },
   body: data ? JSON.stringify(data) : undefined }).then(async (r) => { const j = await r.json(); if (!r.ok) throw new Error(j.error || 'Error'); return j; });
 let fileData = null;
+// Re-encode big images so uploads stay well under the ~4 MB request limit (max 1600px on the long side, JPEG).
+function shrink(dataUrl) {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      const scale = Math.min(1, 1600 / Math.max(img.width, img.height));
+      if (scale === 1 && dataUrl.length < 1.5e6) return resolve(dataUrl);
+      const c = document.createElement('canvas'); c.width = Math.round(img.width * scale); c.height = Math.round(img.height * scale);
+      const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0, c.width, c.height);
+      resolve(c.toDataURL('image/jpeg', 0.9));
+    };
+    img.onerror = () => resolve(dataUrl);
+    img.src = dataUrl;
+  });
+}
 
 async function init() {
   const { admin } = await api('/api/me');
-  $('login').hidden = admin; $('app').hidden = !admin;
+  $('login').hidden = admin; $('app').hidden = !admin; $('out').hidden = !admin;
   if (admin) load();
 }
 async function load() {
@@ -72,22 +87,23 @@ async function load() {
       <td class="acts"><button class="ghost" data-act="edit">Edit link</button><button class="ghost" data-act="del">Delete</button></td>
     </tr>`).join('')}</tbody></table>` : '<p class="muted">Nothing yet.</p>';
 }
+$('logout').onclick = async (e) => { e.preventDefault(); await api('/api/logout', 'POST'); init(); };
 $('login').onsubmit = async (e) => {
   e.preventDefault();
   try { await api('/api/login', 'POST', { password: $('pw').value }); init(); } catch (err) { $('loginErr').textContent = err.message; }
 };
 $('file').onchange = () => {
   const f = $('file').files[0]; if (!f) { fileData = null; $('preview').style.display = 'none'; return; }
-  if (f.size > 8e6) { $('addErr').textContent = 'Image must be under 8 MB'; $('file').value = ''; return; }
+  if (f.size > 25e6) { $('addErr').textContent = 'Image must be under 25 MB'; $('file').value = ''; return; }
   const r = new FileReader();
-  r.onload = () => { fileData = r.result; $('preview').src = fileData; $('preview').style.display = 'block'; };
+  r.onload = async () => { fileData = await shrink(r.result); $('preview').src = fileData; $('preview').style.display = 'block'; };
   r.readAsDataURL(f);
 };
 $('igBtn').onclick = async () => {
   $('addErr').textContent = ''; $('igBtn').disabled = true; $('igBtn').textContent = 'Fetching…';
   try {
     const r = await api('/api/import', 'POST', { url: $('igUrl').value });
-    fileData = r.image; $('preview').src = r.image; $('preview').style.display = 'block';
+    fileData = await shrink(r.image); $('preview').src = fileData; $('preview').style.display = 'block';
     $('file').value = ''; $('imgUrl').value = '';
     if (r.caption && !$('caption').value) $('caption').value = r.caption;
     $('link').focus();

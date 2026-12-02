@@ -8,7 +8,7 @@ Styled with the "Blueprint" design guideline: blueprint-blue graph-paper backgro
 
 ## Run it
 
-Needs Node 18+ (no dependencies to install).
+Needs Node 18+. Run `npm install` once (only needed for the Vercel Blob client, used when deployed).
 
 ```bash
 ADMIN_PASSWORD=yourpassword node server.js
@@ -31,13 +31,25 @@ In `/admin`:
 
 ## Data
 
-Posts are stored in `data/posts.json` and uploaded images in `uploads/`. Both are created on first run and are git-ignored. Deploy somewhere with a persistent disk (a small VPS, or Render/Railway with a disk), not a serverless host.
+Locally, posts are stored in `data/posts.json` and uploaded images in `uploads/` (both git-ignored). On Vercel there is no persistent disk, so the app stores posts (`posts.json`) and images in **Vercel Blob** instead; it switches automatically when `BLOB_READ_WRITE_TOKEN` is set.
+
+## Deploy to Vercel
+
+1. Import this repo as a Vercel project (no build settings needed).
+2. Create a Blob store and connect it to the project (Storage tab). That sets `BLOB_READ_WRITE_TOKEN`.
+3. Add an `ADMIN_PASSWORD` environment variable. Until it's set, login is disabled in production.
+4. Redeploy, then open `/admin`.
+
+Notes: Vercel limits request bodies to about 4.5 MB, so the admin page shrinks large images to 1600px JPEG before upload. Instagram may block Fetch requests that come from Vercel's servers; if that happens, upload the image instead.
 
 ## Files
 
 | File | What it does |
 |---|---|
-| `server.js` | Zero-dependency Node server: public API, admin login, import, uploads |
+| `lib/app.js` | Request handler: API, signed-cookie admin login, import, storage (local files or Vercel Blob) |
+| `server.js` | Local server wrapping `lib/app.js` |
+| `api/[...path].js` | Vercel entry for `/api/*` |
+| `vercel.json` | Clean URLs (`/admin`) and function timeout |
 | `public/index.html` | Public grid |
 | `public/admin.html` | Admin page |
 | `public/style.css` | Blueprint design system |
